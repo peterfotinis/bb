@@ -306,6 +306,17 @@ function replayLastTurnUsage(threadId) {
   });
 }
 
+function warnOnFullHistoryHydration(params) {
+  if (params.excludeTurns === true) {
+    return;
+  }
+  notify("deprecationNotice", {
+    summary:
+      "Full-history hydration is deprecated for paginated threads; use `excludeTurns: true`, then page with `thread/turns/list` and `thread/items/list`.",
+    details: null,
+  });
+}
+
 async function handleRequest(message) {
   const { id, method } = message;
   const params = message.params ?? {};
@@ -351,6 +362,7 @@ async function handleRequest(message) {
       return;
     }
     case "thread/resume": {
+      warnOnFullHistoryHydration(params);
       // Scripted archived-session rejection: the real app-server refuses to
       // resume an archived thread with an error naming the session. Tests use
       // an `archived-` provider-thread-id prefix to trigger it.
@@ -376,6 +388,7 @@ async function handleRequest(message) {
       return;
     }
     case "thread/fork": {
+      warnOnFullHistoryHydration(params);
       // The real app-server reads the source rollout; an archived source is
       // refused with the same wording a resume gets.
       if (

@@ -943,16 +943,21 @@ async function constructThreadSession(
       }
       case "resume": {
         method = "thread/resume";
-        const resumeParams: ThreadResumeParams = {
+        const resumeParams = {
           threadId: args.request.providerThreadId,
           ...sharedConstructionParams,
-        };
+          // bb persists and projects its own authoritative event timeline; it
+          // only needs Codex's thread identity and live state when reopening a
+          // session. Hydrating thread.turns here is unused, increasingly
+          // expensive, and deprecated by paginated Codex app-servers.
+          excludeTurns: true,
+        } satisfies ThreadResumeParams & { excludeTurns: true };
         params = resumeParams;
         break;
       }
       case "fork": {
         method = "thread/fork";
-        const forkParams: BbThreadForkParams = {
+        const forkParams = {
           threadId: args.request.sourceProviderThreadId,
           ...(args.request.sourceProviderCheckpointId !== undefined
             ? {
@@ -962,7 +967,11 @@ async function constructThreadSession(
               }
             : {}),
           ...sharedConstructionParams,
-        };
+          // The fork prefix is already represented in bb's copied event
+          // timeline. Do not ask Codex to reconstruct a second copy solely for
+          // the response, which the bridge intentionally does not consume.
+          excludeTurns: true,
+        } satisfies BbThreadForkParams & { excludeTurns: true };
         params = forkParams;
         break;
       }
